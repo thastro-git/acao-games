@@ -1,6 +1,6 @@
 import { Money } from "../../components/ui";
 import { useConsoleTypes } from "../../lib/queries";
-import type { Addon, ConsoleType, Game, Product, Station } from "../../lib/types";
+import type { Addon, ConsoleType, FinanceCategory, Game, Station, Supplier } from "../../lib/types";
 import { CrudPage } from "./CrudPage";
 
 export function ConsoleTypesPage() {
@@ -113,33 +113,55 @@ export function AddonsPage() {
   );
 }
 
-export function ProductsPage() {
+export function SuppliersPage() {
   return (
-    <CrudPage<Product>
-      title="Produtos"
-      subtitle="Refrigerantes, salgados… (estoque completo vem na próxima fase)."
-      endpoint="/api/products"
-      newLabel="Novo produto"
-      defaults={{ name: "", category: null, barcode: null, price: 0, cost: 0, stock: 0, minStock: 0, active: true }}
-      searchable={(r) => `${r.name} ${r.category ?? ""} ${r.barcode ?? ""}`}
+    <CrudPage<Supplier>
+      title="Fornecedores"
+      subtitle="De quem você compra mercadoria e serviços."
+      endpoint="/api/suppliers"
+      newLabel="Novo fornecedor"
+      defaults={{ name: "", document: null, phone: null, email: null, contact: null, notes: null, active: true }}
+      searchable={(r) => `${r.name} ${r.document ?? ""} ${r.contact ?? ""}`}
       fields={[
         { key: "name", label: "Nome", type: "text", required: true, full: true },
-        { key: "category", label: "Categoria", type: "text" },
-        { key: "barcode", label: "Código de barras", type: "text" },
-        { key: "price", label: "Preço de venda", type: "money" },
-        { key: "cost", label: "Custo", type: "money" },
-        { key: "stock", label: "Estoque atual", type: "number" },
-        { key: "minStock", label: "Estoque mínimo (alerta)", type: "number", min: 0 },
+        { key: "document", label: "CNPJ / CPF", type: "text" },
+        { key: "contact", label: "Pessoa de contato", type: "text" },
+        { key: "phone", label: "Telefone / WhatsApp", type: "text" },
+        { key: "email", label: "E-mail", type: "text" },
+        { key: "notes", label: "Observações", type: "text", full: true },
       ]}
       columns={[
-        { label: "Produto", render: (r) => <strong>{r.name}</strong> },
-        { label: "Categoria", render: (r) => r.category ?? "—", hideOnMobile: true },
-        { label: "Preço", render: (r) => <Money value={r.price} />, align: "right" },
+        { label: "Fornecedor", render: (r) => <strong>{r.name}</strong> },
+        { label: "Contato", render: (r) => r.contact ?? "—", hideOnMobile: true },
+        { label: "Telefone", render: (r) => r.phone ?? "—" },
+      ]}
+    />
+  );
+}
+
+export function FinanceCategoriesPage() {
+  return (
+    <CrudPage<FinanceCategory>
+      title="Categorias financeiras"
+      subtitle="Usadas nas contas a pagar e a receber e no resultado do mês."
+      endpoint="/api/finance-categories"
+      newLabel="Nova categoria"
+      defaults={{ name: "", type: "expense", active: true }}
+      fields={[
+        { key: "name", label: "Nome", type: "text", required: true, full: true },
         {
-          label: "Estoque",
-          render: (r) => <span className={r.stock <= r.minStock ? "font-semibold text-amber-300" : ""}>{r.stock}</span>,
-          align: "right",
+          key: "type",
+          label: "Tipo",
+          type: "choice",
+          options: [
+            { value: "expense", label: "Despesa" },
+            { value: "income", label: "Receita" },
+          ],
         },
+      ]}
+      columns={[
+        { label: "Categoria", render: (r) => <strong>{r.name}</strong> },
+        { label: "Tipo", render: (r) => (r.type === "expense" ? "Despesa" : "Receita") },
       ]}
     />
   );

@@ -20,6 +20,7 @@ import {
 import { audit, authenticate, badRequest, conflict, HttpError, notFound, parse, zId, zMoney, zOptText } from "../http";
 import { broadcast } from "../realtime";
 import { recordPayments, zPayment, type PaymentInput } from "../finance";
+import { moveStock } from "../stock";
 
 type Session = typeof sessions.$inferSelect;
 
@@ -334,10 +335,7 @@ export async function sessionRoutes(app: FastifyInstance) {
         quantity: body.quantity,
         createdBy: req.user.id,
       });
-      await tx
-        .update(products)
-        .set({ stock: sql`${products.stock} - ${body.quantity}`, updatedAt: new Date() })
-        .where(eq(products.id, p.id));
+      await moveStock(tx, { productId: p.id, quantity: -body.quantity, type: "session", sessionId: s.id, userId: req.user.id });
     });
     broadcast("board:changed");
     return { ok: true };
@@ -353,10 +351,14 @@ export async function sessionRoutes(app: FastifyInstance) {
         .returning();
       if (!item) throw notFound("Item não encontrado.");
       if (item.productId) {
-        await tx
-          .update(products)
-          .set({ stock: sql`${products.stock} + ${item.quantity}`, updatedAt: new Date() })
-          .where(eq(products.id, item.productId));
+        await moveStock(tx, {
+          productId: item.productId,
+          quantity: item.quantity,
+          type: "return",
+          reason: "Removido do consumo da sessão",
+          sessionId: id,
+          userId: req.user.id,
+        });
       }
       await audit(req.user.id, "session.item_removed", "session", id, item, tx);
     });

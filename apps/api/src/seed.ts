@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { sql } from "drizzle-orm";
 import { db } from "./db";
-import { addons, consoleTypes, settings, stations, users } from "./db/schema";
+import { addons, consoleTypes, financeCategories, settings, stations, users } from "./db/schema";
 import { env } from "./env";
 
 /** Dados iniciais, criados só quando o banco está vazio. */
@@ -40,5 +40,28 @@ export async function seed() {
       { name: "Headset", chargeType: "hourly" },
     ]);
     console.log("[seed] PS5/PS4, 16 TVs e adicionais criados (preços zerados: configure no painel)");
+  }
+
+  const [{ count: catCount }] = await db.select({ count: sql<number>`count(*)::int` }).from(financeCategories);
+  if (catCount === 0) {
+    const expense = [
+      "Mercadorias",
+      "Aluguel",
+      "Energia elétrica",
+      "Água",
+      "Internet e telefone",
+      "Salários e pró-labore",
+      "Manutenção e equipamentos",
+      "Jogos e assinaturas",
+      "Impostos e taxas",
+      "Marketing",
+      "Outras despesas",
+    ];
+    const income = ["Eventos e festas", "Outras receitas"];
+    await db.insert(financeCategories).values([
+      ...expense.map((name) => ({ name, type: "expense" as const })),
+      ...income.map((name) => ({ name, type: "income" as const })),
+    ]);
+    console.log("[seed] categorias financeiras criadas");
   }
 }

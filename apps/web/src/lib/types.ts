@@ -218,3 +218,146 @@ export interface LedgerEntry {
   userName: string | null;
   createdAt: string;
 }
+
+// ───────────── Estoque ─────────────
+export interface Supplier {
+  id: string;
+  name: string;
+  document: string | null;
+  phone: string | null;
+  email: string | null;
+  contact: string | null;
+  notes: string | null;
+  active: boolean;
+}
+
+export type StockMovementType = "initial" | "purchase" | "session" | "sale" | "return" | "adjust" | "loss" | "inventory" | "cancel";
+
+export interface StockMovement {
+  id: string;
+  productId: string;
+  type: StockMovementType;
+  quantity: number;
+  balanceAfter: number;
+  unitCost: number | null;
+  reason: string | null;
+  createdAt: string;
+  userName: string | null;
+}
+
+export interface StockSummary {
+  products: number;
+  units: number;
+  costValue: number;
+  saleValue: number;
+  low: number;
+}
+
+export interface Bill {
+  id: string;
+  type: "payable" | "receivable";
+  description: string;
+  categoryId: string | null;
+  supplierId: string | null;
+  customerId: string | null;
+  purchaseId: string | null;
+  amount: number;
+  dueDate: string;
+  status: "open" | "paid" | "canceled";
+  paidDate: string | null;
+  paidAmount: number | null;
+  paymentMethod: string | null;
+  groupId: string | null;
+  installment: number | null;
+  installments: number | null;
+  notes: string | null;
+  categoryName?: string | null;
+  supplierName?: string | null;
+  customerName?: string | null;
+  overdue?: boolean;
+}
+
+export interface Purchase {
+  id: string;
+  supplierId: string | null;
+  supplierName: string | null;
+  invoiceNumber: string | null;
+  date: string;
+  total: number;
+  notes: string | null;
+  status: "done" | "canceled";
+  userName: string | null;
+  createdAt: string;
+  items: { id: string; productId: string; productName: string; quantity: number; unitCost: number }[];
+  bills: Bill[];
+}
+
+export interface FinanceCategory {
+  id: string;
+  name: string;
+  type: "expense" | "income";
+  active: boolean;
+}
+
+export interface FinanceSummary {
+  payableOverdue: number;
+  payableToday: number;
+  payableNext7: number;
+  payableOpen: number;
+  receivableOverdue: number;
+  receivableOpen: number;
+  customersDebt: number;
+}
+
+export interface CashFlow {
+  days: { day: string; sales: number; receivables: number; payables: number; projectedIn: number; projectedOut: number; balance: number }[];
+  byMethod: Record<string, number>;
+  totals: { sales: number; receivables: number; payables: number; net: number; projectedIn: number; projectedOut: number };
+}
+
+export interface MonthResult {
+  month: string;
+  sessions: number;
+  sales: number;
+  gross: { time: number; addons: number; consumption: number; counter: number };
+  discounts: number;
+  netRevenue: number;
+  cost: number;
+  grossProfit: number;
+  expenses: Record<string, number>;
+  expensesTotal: number;
+  otherIncome: Record<string, number>;
+  otherIncomeTotal: number;
+  result: number;
+}
+
+export interface Dashboard {
+  period: { from: string; to: string };
+  kpis: {
+    revenue: number;
+    sessionsRevenue: number;
+    counterRevenue: number;
+    timeRevenue: number;
+    consumptionRevenue: number;
+    discounts: number;
+    sessions: number;
+    counterSales: number;
+    avgTicket: number;
+    minutesPlayed: number;
+    avgMinutes: number;
+    uniqueCustomers: number;
+    newCustomers: number;
+    avgControllers: number;
+    productMargin: number;
+  };
+  daily: { day: string; sessions: number; counter: number; count: number }[];
+  byConsole: { name: string; sessions: number; minutes: number; revenue: number }[];
+  byStation: { name: string; sessions: number; minutes: number; revenue: number }[];
+  byHour: { hour: number; sessions: number; revenue: number }[];
+  byWeekday: { dow: number; sessions: number; revenue: number }[];
+  topGames: { name: string; sessions: number; minutes: number }[];
+  topProducts: { name: string; quantity: number; revenue: number; cost: number; margin: number }[];
+  topCustomers: { name: string; visits: number; total: number; minutes: number }[];
+  modes: { mode: string; sessions: number; extraCharged: number; extraWaived: number; tolerance: number }[];
+  paymentMethods: { method: string; total: number }[];
+}

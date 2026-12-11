@@ -20,6 +20,7 @@ import {
 import { cashSummary, changeBalance, openRegister, recordPayments, zPayment } from "../finance";
 import { audit, authenticate, badRequest, conflict, HttpError, notFound, parse, requireManager, zId, zMoney, zOptText } from "../http";
 import { broadcast } from "../realtime";
+import { moveStock } from "../stock";
 
 const fmt = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
 
@@ -267,10 +268,7 @@ export async function cashRoutes(app: FastifyInstance) {
         })),
       );
       for (const l of lines) {
-        await tx
-          .update(products)
-          .set({ stock: sql`${products.stock} - ${l.quantity}`, updatedAt: new Date() })
-          .where(eq(products.id, l.product.id));
+        await moveStock(tx, { productId: l.product.id, quantity: -l.quantity, type: "sale", saleId: body.id, userId: req.user.id });
       }
       await recordPayments(
         tx,
@@ -335,10 +333,14 @@ export async function cashRoutes(app: FastifyInstance) {
       const items = await tx.select().from(saleItems).where(eq(saleItems.saleId, id));
       for (const it of items) {
         if (!it.productId) continue;
-        await tx
-          .update(products)
-          .set({ stock: sql`${products.stock} + ${it.quantity}`, updatedAt: new Date() })
-          .where(eq(products.id, it.productId));
+        await moveStock(tx, {
+          productId: it.productId,
+          quantity: it.quantity,
+          type: "cancel",
+          reason: "Venda cancelada",
+          saleId: id,
+          userId: req.user.id,
+        });
       }
       // Estorna cada pagamento na mesma forma (dinheiro sai do caixa, conta volta para o cliente).
       const pays = await tx.select().from(payments).where(eq(payments.saleId, id));

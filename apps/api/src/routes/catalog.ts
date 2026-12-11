@@ -3,7 +3,7 @@ import type { PgTable } from "drizzle-orm/pg-core";
 import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import { z } from "zod";
 import { db } from "../db";
-import { addons, consoleTypes, customers, games, products, settings, stations } from "../db/schema";
+import { addons, consoleTypes, customers, financeCategories, games, settings, stations, suppliers } from "../db/schema";
 import { audit, authenticate, badRequest, notFound, parse, requireManager, zId, zMoney, zOptText } from "../http";
 import { broadcast } from "../realtime";
 
@@ -113,19 +113,24 @@ export async function catalogRoutes(app: FastifyInstance) {
   });
 
   crud(app, {
-    path: "/api/products",
-    table: products,
+    path: "/api/suppliers",
+    table: suppliers,
     body: z.object({
       name,
-      category: zOptText,
-      barcode: zOptText,
-      price: zMoney,
-      cost: zMoney,
-      stock: z.number().int(),
-      minStock: z.number().int().min(0),
+      document: zOptText,
+      phone: zOptText,
+      email: zOptText,
+      contact: zOptText,
+      notes: zOptText,
       active,
     }),
-    search: (q) => or(ilike(products.name, `%${q}%`), eq(products.barcode, q)),
+    search: (q) => ilike(suppliers.name, `%${q}%`),
+  });
+
+  crud(app, {
+    path: "/api/finance-categories",
+    table: financeCategories,
+    body: z.object({ name, type: z.enum(["expense", "income"]), active }),
   });
 
   // Clientes: atendente também cadastra.

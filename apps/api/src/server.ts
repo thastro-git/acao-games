@@ -10,7 +10,10 @@ import { attachRealtime } from "./realtime";
 import { authRoutes } from "./routes/auth";
 import { cashRoutes } from "./routes/cash";
 import { catalogRoutes } from "./routes/catalog";
+import { financeRoutes } from "./routes/finance";
+import { reportRoutes } from "./routes/reports";
 import { sessionRoutes } from "./routes/sessions";
+import { stockRoutes } from "./routes/stock";
 import { seed } from "./seed";
 
 const app = Fastify({ logger: { level: env.NODE_ENV === "production" ? "info" : "warn" }, trustProxy: true });
@@ -39,6 +42,9 @@ await app.register(authRoutes);
 await app.register(catalogRoutes);
 await app.register(sessionRoutes);
 await app.register(cashRoutes);
+await app.register(stockRoutes);
+await app.register(financeRoutes);
+await app.register(reportRoutes);
 
 // Em produção a API também serve o site (build do apps/web).
 const webDist = path.resolve(env.WEB_DIST);

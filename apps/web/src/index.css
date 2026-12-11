@@ -53,3 +53,29 @@ body {
 .pulse-over {
   animation: pulse-red 1.2s ease-in-out infinite;
 }
+
+/* Impressão / PDF dos relatórios: só o conteúdo. */
+@media print {
+  aside,
+  nav,
+  .no-print,
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+  html,
+  body,
+  #root {
+    height: auto;
+  }
+  main {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  section {
+    break-inside: avoid;
+  }
+}

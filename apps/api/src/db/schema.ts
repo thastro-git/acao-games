@@ -326,3 +326,117 @@ export const auditLog = pgTable(
   },
   (t) => [index("audit_created_idx").on(t.createdAt)],
 );
+
+// ───────────────────────── Estoque ─────────────────────────
+
+export const suppliers = pgTable("suppliers", {
+  id: id(),
+  name: text("name").notNull(),
+  document: text("document"),
+  phone: text("phone"),
+  email: text("email"),
+  contact: text("contact"),
+  notes: text("notes"),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** Entrada de mercadoria (compra). */
+export const purchases = pgTable(
+  "purchases",
+  {
+    id: uuid("id").primaryKey(),
+    supplierId: uuid("supplier_id").references(() => suppliers.id),
+    invoiceNumber: text("invoice_number"),
+    /** Data da compra (AAAA-MM-DD). */
+    date: text("date").notNull(),
+    total: money("total"),
+    notes: text("notes"),
+    status: text("status", { enum: ["done", "canceled"] }).notNull().default("done"),
+    createdBy: uuid("created_by").references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [index("purchases_date_idx").on(t.date)],
+);
+
+export const purchaseItems = pgTable("purchase_items", {
+  id: uuid("id").primaryKey(),
+  purchaseId: uuid("purchase_id")
+    .notNull()
+    .references(() => purchases.id),
+  productId: uuid("product_id")
+    .notNull()
+    .references(() => products.id),
+  quantity: integer("quantity").notNull(),
+  unitCost: integer("unit_cost").notNull(),
+});
+
+/** Toda entrada e saída de estoque, com o saldo depois. */
+export const stockMovements = pgTable(
+  "stock_movements",
+  {
+    id: id(),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => products.id),
+    type: text("type", {
+      enum: ["initial", "purchase", "session", "sale", "return", "adjust", "loss", "inventory", "cancel"],
+    }).notNull(),
+    /** Positivo = entrou, negativo = saiu. */
+    quantity: integer("quantity").notNull(),
+    balanceAfter: integer("balance_after").notNull(),
+    unitCost: integer("unit_cost"),
+    reason: text("reason"),
+    sessionId: uuid("session_id"),
+    saleId: uuid("sale_id"),
+    purchaseId: uuid("purchase_id"),
+    createdBy: uuid("created_by").references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [index("stock_mov_product_idx").on(t.productId, t.createdAt)],
+);
+
+// ───────────────────────── Financeiro ─────────────────────────
+
+export const financeCategories = pgTable("finance_categories", {
+  id: id(),
+  name: text("name").notNull(),
+  type: text("type", { enum: ["expense", "income"] }).notNull(),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** Contas a pagar (payable) e a receber (receivable). */
+export const bills = pgTable(
+  "bills",
+  {
+    id: id(),
+    type: text("type", { enum: ["payable", "receivable"] }).notNull(),
+    description: text("description").notNull(),
+    categoryId: uuid("category_id").references(() => financeCategories.id),
+    supplierId: uuid("supplier_id").references(() => suppliers.id),
+    customerId: uuid("customer_id").references(() => customers.id),
+    purchaseId: uuid("purchase_id").references(() => purchases.id),
+    amount: integer("amount").notNull(),
+    /** Vencimento (AAAA-MM-DD). */
+    dueDate: text("due_date").notNull(),
+    status: text("status", { enum: ["open", "paid", "canceled"] }).notNull().default("open"),
+    paidDate: text("paid_date"),
+    paidAmount: integer("paid_amount"),
+    paymentMethod: text("payment_method"),
+    /** Saiu/entrou pelo dinheiro do caixa (gera sangria/suprimento). */
+    cashMovementId: uuid("cash_movement_id"),
+    /** Parcelas / recorrência: mesmo grupo. */
+    groupId: uuid("group_id"),
+    installment: integer("installment"),
+    installments: integer("installments"),
+    notes: text("notes"),
+    createdBy: uuid("created_by").references(() => users.id),
+    paidBy: uuid("paid_by").references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("bills_due_idx").on(t.type, t.status, t.dueDate)],
+);

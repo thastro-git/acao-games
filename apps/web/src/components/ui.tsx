@@ -265,3 +265,73 @@ export function Spinner() {
     </div>
   );
 }
+
+/** Abas simples (sublinhadas). */
+export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { value: T; label: ReactNode }[] }) {
+  return (
+    <div className="mb-5 flex gap-1 overflow-x-auto border-b border-line">
+      {tabs.map((t) => (
+        <button
+          key={t.value}
+          type="button"
+          onClick={() => onChange(t.value)}
+          className={cn(
+            "-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition cursor-pointer",
+            value === t.value ? "border-brand-2 text-white" : "border-transparent text-muted hover:text-slate-200",
+          )}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Cartão de número (KPI). */
+export function Stat({
+  label,
+  value,
+  hint,
+  tone,
+  icon,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  hint?: ReactNode;
+  tone?: "red" | "amber" | "green";
+  icon?: ReactNode;
+}) {
+  return (
+    <div className="min-w-0 break-words rounded-2xl border border-line bg-panel p-3 sm:p-4">
+      <div className="flex items-center gap-1.5 text-sm text-muted">
+        {icon}
+        {label}
+      </div>
+      <div
+        className={cn(
+          "mt-1 text-xl font-bold tabular sm:text-2xl",
+          tone === "red" && "text-red-400",
+          tone === "amber" && "text-amber-300",
+          tone === "green" && "text-emerald-400",
+        )}
+      >
+        {value}
+      </div>
+      {hint && <div className="mt-0.5 text-xs text-muted">{hint}</div>}
+    </div>
+  );
+}
+
+export function Card({ title, actions, children, className }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={cn("min-w-0 rounded-2xl border border-line bg-panel p-4", className)}>
+      {(title || actions) && (
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h3 className="font-semibold">{title}</h3>
+          {actions}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}

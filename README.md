@@ -53,8 +53,8 @@ Ao mudar o schema (`apps/api/src/db/schema.ts`): `npm run db:generate -w @acao/a
 
 - [x] **0. Base:** monorepo, banco, login, deploy
 - [x] **1. Operação:** painel das TVs, sessões, cobrança, alertas, consumo, adicionais, fechamento, clientes, histórico
-- [ ] **2. Clientes e caixa:** pagamento de dívidas, extrato, abertura/fechamento de caixa, venda avulsa
-- [ ] **3. Estoque:** entradas por compra, fornecedores, inventário, custo médio
-- [ ] **4. Financeiro:** contas a pagar/receber, fluxo de caixa, resultado mensal
+- [x] **2. Clientes e caixa:** pagamento de dívidas, extrato, abertura/fechamento de caixa, venda avulsa
+- [x] **3. Estoque:** entradas por compra, fornecedores, inventário, custo médio
+- [x] **4. Financeiro:** contas a pagar/receber, fluxo de caixa, resultado mensal
 - [ ] **5. App Android:** Capacitor, modo offline com sincronização, notificações nativas, atualização pelo site
-- [ ] **6. Métricas:** dashboard e relatórios
+- [x] **6. Métricas:** dashboard e relatórios

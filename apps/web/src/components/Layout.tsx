@@ -1,7 +1,9 @@
 import {
+  BarChart3,
   Bell,
   Gamepad2,
   History,
+  Landmark,
   LayoutGrid,
   LogOut,
   Monitor,
@@ -9,6 +11,8 @@ import {
   PlugZap,
   Settings,
   Swords,
+  Tags,
+  Truck,
   UserCog,
   Users,
   Wallet,
@@ -29,12 +33,19 @@ const main = [
   { to: "/historico", label: "Histórico", icon: History },
 ];
 
+const manage = [
+  { to: "/dashboard", label: "Dashboard", icon: BarChart3 },
+  { to: "/financeiro", label: "Financeiro", icon: Landmark },
+  { to: "/estoque", label: "Estoque", icon: Package },
+];
+
 const admin = [
   { to: "/cadastros/consoles", label: "Consoles e preços", icon: Gamepad2 },
   { to: "/cadastros/tvs", label: "TVs", icon: Monitor },
   { to: "/cadastros/jogos", label: "Jogos", icon: Swords },
   { to: "/cadastros/adicionais", label: "Adicionais", icon: PlugZap },
-  { to: "/cadastros/produtos", label: "Produtos", icon: Package },
+  { to: "/cadastros/fornecedores", label: "Fornecedores", icon: Truck },
+  { to: "/cadastros/categorias", label: "Categorias financeiras", icon: Tags },
   { to: "/cadastros/usuarios", label: "Usuários", icon: UserCog },
   { to: "/cadastros/configuracoes", label: "Configurações", icon: Settings },
 ];
@@ -71,7 +82,7 @@ export function Layout() {
 
   return (
     <div className="flex h-full">
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-line bg-panel p-3 lg:flex">
+      <aside className="hidden w-60 shrink-0 flex-col overflow-y-auto border-r border-line bg-panel p-3 lg:flex">
         <div className="mb-6 flex items-center gap-2 px-2 pt-2">
           <div className="grid size-9 place-items-center rounded-xl bg-brand">
             <Gamepad2 className="size-5" />
@@ -88,6 +99,12 @@ export function Layout() {
         </nav>
         {isManager && (
           <>
+            <div className="mb-1 mt-6 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Gestão</div>
+            <nav className="flex flex-col gap-1">
+              {manage.map((i) => (
+                <Item key={i.to} {...i} />
+              ))}
+            </nav>
             <div className="mb-1 mt-6 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Cadastros</div>
             <nav className="flex flex-col gap-1">
               {admin.map((i) => (
@@ -122,7 +139,7 @@ export function Layout() {
         </main>
         {/* Navegação inferior no celular */}
         <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-panel/95 backdrop-blur lg:hidden">
-          {[...main, ...(isManager ? [{ to: "/cadastros", label: "Cadastros", icon: Settings }] : [])].map(({ to, label, icon: Icon, end }) => (
+          {[...main, ...(isManager ? [{ to: "/cadastros", label: "Gestão", icon: Settings }] : [])].map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
@@ -147,7 +164,11 @@ export function Layout() {
 export function AdminIndex() {
   return (
     <div className="grid gap-2">
-      <h1 className="mb-3 text-2xl font-bold">Cadastros</h1>
+      <h1 className="mb-1 text-2xl font-bold">Gestão</h1>
+      {manage.map((i) => (
+        <Item key={i.to} {...i} />
+      ))}
+      <h2 className="mb-1 mt-4 text-lg font-semibold">Cadastros</h2>
       {admin.map((i) => (
         <Item key={i.to} {...i} />
       ))}
