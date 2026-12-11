@@ -1,0 +1,75 @@
+# Monta o APK do app Android e publica como release "app-v<número>".
+# O site (/api/app/version e /app/download) aponta sempre para a última release,
+# e o app instalado avisa o atendente quando há versão nova.
+name: App Android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "packages/core/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-app
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Confere a chave de assinatura
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$PW" ]; then
+            echo "::error::Cadastre os segredos ANDROID_KEYSTORE_B64 e ANDROID_KEYSTORE_PASSWORD (veja o README)."
+            exit 1
+          fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/acaogames.jks"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instala dependências
+        run: npm ci
+
+      - name: Monta as telas e sincroniza com o projeto Android
+        run: npm run build:mobile -w apps/web
+
+      - name: Compila o APK assinado
+        working-directory: apps/web/android
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/acaogames.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/acao-games.apk"
+
+      - name: Publica a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "app-v${VERSION_CODE}" acao-games.apk \
+            --title "App ${VERSION_NAME}" \
+            --notes "Versão ${VERSION_NAME} do app Android (commit ${GITHUB_SHA::7})." \
+            --latest

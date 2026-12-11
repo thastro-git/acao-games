@@ -1,4 +1,9 @@
+import { flushOutbox, outbox, queueLabel } from "./offline";
+
 const TOKEN_KEY = "acao.token";
+
+/** No app Android as telas vêm embutidas; a API fica no site. No navegador é o próprio site. */
+export const API_BASE: string = import.meta.env.VITE_API_BASE ?? "";
 
 export const auth = {
   get token() {
@@ -24,10 +29,15 @@ export function setUnauthorizedHandler(fn: () => void) {
   onUnauthorized = fn;
 }
 
-export async function api<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
+/** Resposta de uma operação guardada na fila offline. */
+export interface Queued {
+  queued: true;
+}
+
+async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, {
+    res = await fetch(API_BASE + path, {
       method,
       headers: {
         ...(body !== undefined ? { "content-type": "application/json" } : {}),
@@ -42,6 +52,32 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   if (res.status === 401 && path !== "/api/auth/login") onUnauthorized?.();
   if (!res.ok) throw new ApiError(res.status, data?.error ?? `Erro ${res.status}`);
   return data as T;
+}
+
+export async function api<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
+  const label = method !== "GET" ? queueLabel(method, path, (body ?? {}) as Record<string, unknown>) : null;
+  if (!label) return send<T>(method, path, body);
+  const enqueue = () => {
+    outbox.add({ id: uuid(), method, path, body: (body ?? {}) as Record<string, unknown>, at: Date.now(), label });
+    return { queued: true } as T;
+  };
+  // Se já há fila, entra atrás dela para manter a ordem.
+  if (outbox.pending().length) {
+    const r = enqueue();
+    void flush();
+    return r;
+  }
+  try {
+    return await send<T>(method, path, body);
+  } catch (e) {
+    if ((e as ApiError).status === 0) return enqueue();
+    throw e;
+  }
+}
+
+/** Envia o que ficou na fila offline. */
+export function flush() {
+  return flushOutbox((op) => send(op.method, op.path, op.body));
 }
 
 export const get = <T>(path: string) => api<T>("GET", path);

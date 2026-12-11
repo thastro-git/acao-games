@@ -6,3 +6,7 @@ dist
 *.log
 .pglite
 .DS_Store
+*.jks
+*.keystore
+# Só o endereço público da API para o app Android (sem segredos).
+!apps/web/.env.mobile

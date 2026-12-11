@@ -1,4 +1,6 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
+import { QueryClient } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { StrictMode, Suspense, lazy, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
@@ -19,9 +21,15 @@ const DashboardPage = lazy(() => import("./pages/manager/Dashboard").then((m) =>
 const FinancePage = lazy(() => import("./pages/manager/Finance").then((m) => ({ default: m.FinancePage })));
 const StockPage = lazy(() => import("./pages/manager/Stock").then((m) => ({ default: m.StockPage })));
 
+const DAY = 24 * 3600_000;
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 10_000, retry: 1, refetchOnWindowFocus: true } },
+  // gcTime longo: o painel e os cadastros ficam guardados no aparelho para funcionar sem internet.
+  defaultOptions: { queries: { staleTime: 10_000, gcTime: DAY, retry: 1, refetchOnWindowFocus: true, networkMode: "always" },
+    mutations: { networkMode: "always" },
+  },
 });
+const persister = createSyncStoragePersister({ storage: window.localStorage, key: "acao.cache", throttleTime: 2000 });
+const OFFLINE_QUERIES = new Set(["board", "catalog", "cash"]);
 
 function ManagerOnly({ children }: { children: ReactNode }) {
   const { isManager } = useAuth();
@@ -60,13 +68,21 @@ function App() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{
+        persister,
+        maxAge: DAY,
+        buster: "v1",
+        dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && OFFLINE_QUERIES.has(String(q.queryKey[0])) },
+      }}
+    >
       <BrowserRouter>
         <AuthProvider>
           <App />
           <Toaster theme="dark" position="top-center" richColors closeButton />
         </AuthProvider>
       </BrowserRouter>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   </StrictMode>,
 );

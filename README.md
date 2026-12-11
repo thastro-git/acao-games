@@ -56,5 +56,35 @@ Ao mudar o schema (`apps/api/src/db/schema.ts`): `npm run db:generate -w @acao/a
 - [x] **2. Clientes e caixa:** pagamento de dívidas, extrato, abertura/fechamento de caixa, venda avulsa
 - [x] **3. Estoque:** entradas por compra, fornecedores, inventário, custo médio
 - [x] **4. Financeiro:** contas a pagar/receber, fluxo de caixa, resultado mensal
-- [ ] **5. App Android:** Capacitor, modo offline com sincronização, notificações nativas, atualização pelo site
+- [x] **5. App Android:** Capacitor, modo offline com sincronização, notificações nativas, atualização pelo site
 - [x] **6. Métricas:** dashboard e relatórios
+
+## App Android
+
+O app é o mesmo site embutido num APK (Capacitor), falando com a API em `acaogames.jlsistemas.net.br`.
+
+- **Offline:** painel, produtos, adicionais, jogos e clientes ficam guardados no aparelho. Liberar TV, lançar consumo/adicional,
+  aumentar tempo, pagamentos, fechar conta e venda balcão funcionam sem internet: entram numa fila, o painel já mostra o
+  resultado e, quando a conexão volta, tudo é enviado em ordem (com o horário real de cada operação) e apagado do aparelho.
+  Se o servidor recusar algo (ex.: a TV foi fechada em outro aparelho), aparece uma faixa vermelha com a lista para conferir.
+- **Alertas:** agendados no próprio Android (tocam com o app em segundo plano); o tempo extra usa o canal "Tempo extra" com sirene.
+- **Atualização:** a cada push que mexe nas telas, o GitHub Actions (`.github/workflows/android.yml`) monta o APK e publica
+  como release `app-v<número>`. O app consulta `/api/app/version` e mostra "Nova versão… toque para baixar".
+  O link para instalar pela primeira vez é `https://acaogames.jlsistemas.net.br/app/download` (também no menu do site).
+
+### Chave de assinatura (uma vez)
+
+O APK precisa ser assinado sempre com a mesma chave, senão o Android não instala a atualização por cima.
+A chave fica **fora do repositório**, em `Documents/acao-games-chave-android/` (faça backup dessa pasta).
+Para o GitHub Actions usar a chave, cadastre os dois segredos:
+
+```bash
+cd ~/Documents/acao-games-chave-android
+base64 -w0 acaogames.jks | gh secret set ANDROID_KEYSTORE_B64 -R thastro-git/acao-games
+sed -n 's/^Senha: //p' LEIA-ME.txt | tr -d '\n' | gh secret set ANDROID_KEYSTORE_PASSWORD -R thastro-git/acao-games
+gh workflow run android.yml -R thastro-git/acao-games
+```
+
+### Build local (opcional)
+
+Precisa do Android Studio/SDK: `npm run build:mobile -w apps/web` e depois `npx cap open android` em `apps/web`.

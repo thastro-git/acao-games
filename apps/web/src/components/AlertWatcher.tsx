@@ -2,6 +2,7 @@ import { dueAlerts, formatMinutes } from "@acao/core";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useBoard } from "../lib/queries";
+import { isNative, scheduleBoardAlerts } from "../lib/native";
 import { playAlert } from "../lib/sound";
 
 const FIRED_KEY = "acao.firedAlerts";
@@ -26,7 +27,9 @@ export function AlertWatcher() {
 
   useEffect(() => {
     if (!board) return;
-    const offset = board.serverTime - Date.now();
+    // No app Android os avisos também são agendados no sistema (tocam com o app em segundo plano).
+    void scheduleBoardAlerts(board);
+    const offset = board.clockOffset ?? 0;
     const cfg = {
       warnBeforeMinutes: board.settings.warnBeforeMinutes,
       extraEveryMinutes: board.settings.extraAlertEveryMinutes,
@@ -51,7 +54,8 @@ export function AlertWatcher() {
 
           const who = s.customerName ?? s.nickname ?? "";
           const title = `${st.name}${who ? ` · ${who}` : ""}`;
-          playAlert(a.kind);
+          // No app o som vem da notificação nativa (sirene no tempo extra).
+          if (!isNative) playAlert(a.kind);
           if (a.kind === "warning") {
             toast.warning(`${title}: faltam ${cfg.warnBeforeMinutes} minutos`, { duration: 15_000 });
           } else if (a.kind === "end") {
@@ -62,7 +66,7 @@ export function AlertWatcher() {
               className: "!bg-fuchsia-950 !border-fuchsia-500",
             });
           }
-          notify(title, a.kind === "extra" ? `${formatMinutes(a.extraMinutes ?? 0)} de tempo extra` : a.kind === "end" ? "Tempo esgotado" : `Faltam ${cfg.warnBeforeMinutes} min`);
+          if (!isNative) notify(title, a.kind === "extra" ? `${formatMinutes(a.extraMinutes ?? 0)} de tempo extra` : a.kind === "end" ? "Tempo esgotado" : `Faltam ${cfg.warnBeforeMinutes} min`);
         }
       }
       if (changed) {

@@ -85,7 +85,7 @@ export function SaleModal({ onClose }: { onClose: () => void }) {
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar produto ou código de barras" className="pl-9" />
           </div>
-          {list.length === 0 && <p className="text-muted">Nenhum produto. Cadastre em Cadastros › Produtos.</p>}
+          {list.length === 0 && <p className="text-muted">Nenhum produto. Cadastre em Gestão › Estoque.</p>}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {list.map((p) => (
               <button

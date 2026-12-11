@@ -25,7 +25,7 @@ const stateLabel: Record<StationState, string> = {
 
 export function BoardPage() {
   const { data: board, isLoading } = useBoard();
-  const now = useNow(board?.serverTime);
+  const now = useNow(board?.clockOffset);
   const [opening, setOpening] = useState<string | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
   const [selling, setSelling] = useState(false);

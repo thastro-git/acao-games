@@ -31,11 +31,40 @@ app.setErrorHandler((err, req, reply) => {
 
 app.get("/api/health", async () => ({ ok: true, time: Date.now() }));
 
-/** Versão do app Android: o APK consulta aqui para saber se precisa atualizar. */
-app.get("/api/app/version", async () => {
-  const file = path.resolve("public/app/version.json");
-  if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, "utf8"));
-  return { version: null };
+/**
+ * Versão do app Android: o GitHub Actions publica cada APK como uma release "app-v<número>".
+ * O app consulta aqui para saber se precisa atualizar; /app/download baixa a última.
+ */
+const APP_REPO = process.env.APP_REPO ?? "thastro-git/acao-games";
+type AppRelease = { versionCode: number; versionName: string; url: string; notes?: string } | null;
+let releaseCache: { at: number; value: AppRelease } | null = null;
+
+async function latestRelease(): Promise<AppRelease> {
+  if (releaseCache && Date.now() - releaseCache.at < 5 * 60_000) return releaseCache.value;
+  let value: AppRelease = releaseCache?.value ?? null;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${APP_REPO}/releases/latest`, {
+      headers: { accept: "application/vnd.github+json", "user-agent": "acao-games-server" },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (res.ok) {
+      const r = (await res.json()) as { tag_name: string; name: string; body?: string; assets: { name: string; browser_download_url: string }[] };
+      const apk = r.assets.find((a) => a.name.endsWith(".apk"));
+      const code = Number(/(\d+)$/.exec(r.tag_name)?.[1]);
+      value = apk && code ? { versionCode: code, versionName: r.name || r.tag_name, url: apk.browser_download_url, notes: r.body } : null;
+    }
+  } catch {
+    /* GitHub fora do ar: usa o último valor conhecido */
+  }
+  releaseCache = { at: Date.now(), value };
+  return value;
+}
+
+app.get("/api/app/version", async () => latestRelease());
+app.get("/app/download", async (_req, reply) => {
+  const r = await latestRelease();
+  if (!r) return reply.code(404).send({ error: "Nenhuma versão do app publicada ainda." });
+  return reply.redirect(r.url);
 });
 
 await app.register(authRoutes);

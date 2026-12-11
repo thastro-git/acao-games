@@ -4,3 +4,4 @@ node_modules
 **/.pglite
 .git
 .env
+apps/web/android

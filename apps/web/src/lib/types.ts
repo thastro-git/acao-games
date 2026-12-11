@@ -147,6 +147,8 @@ export interface BoardStation extends Station {
 export interface Board {
   settings: Settings;
   serverTime: number;
+  /** serverTime − relógio do aparelho no momento da leitura. */
+  clockOffset?: number;
   stations: BoardStation[];
 }
 

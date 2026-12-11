@@ -370,9 +370,17 @@ export async function sessionRoutes(app: FastifyInstance) {
   app.post("/api/sessions/:id/addons", { preHandler: authenticate }, async (req) => {
     const { id } = parse(z.object({ id: zId }), req.params);
     const body = parse(
-      z.object({ id: zId, addonId: zId, quantity: z.number().int().min(1).max(8), proportional: z.boolean() }),
+      z.object({
+        id: zId,
+        addonId: zId,
+        quantity: z.number().int().min(1).max(8),
+        proportional: z.boolean(),
+        /** Horário em que foi lançado no aparelho (fila offline). */
+        at: z.number().optional(),
+      }),
       req.body,
     );
+    const addedAt = clientTime(body.at, "Horário do adicional");
     await db.transaction(async (tx) => {
       const s = await getActiveSession(tx, id);
       const [dup] = await tx.select({ id: sessionAddons.id }).from(sessionAddons).where(eq(sessionAddons.id, body.id));
@@ -388,7 +396,7 @@ export async function sessionRoutes(app: FastifyInstance) {
         unitPrice: ad.price,
         quantity: body.quantity,
         proportional: ad.chargeType === "hourly" && body.proportional,
-        addedAfterMinutes: elapsedMinutes(s.startedAt, Date.now()),
+        addedAfterMinutes: Math.max(0, elapsedMinutes(s.startedAt, addedAt)),
         createdBy: req.user.id,
       });
     });

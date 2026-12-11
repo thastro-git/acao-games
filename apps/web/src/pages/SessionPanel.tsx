@@ -270,7 +270,7 @@ function AddItem({ session, onClose }: { session: Session; onClose: () => void }
         </div>
         <Stepper value={qty} onChange={setQty} />
       </div>
-      {list.length === 0 && <p className="text-muted">Nenhum produto. Cadastre em Cadastros › Produtos.</p>}
+      {list.length === 0 && <p className="text-muted">Nenhum produto. Cadastre em Gestão › Estoque.</p>}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {list.map((p) => (
           <button
