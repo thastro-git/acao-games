@@ -11,6 +11,7 @@ import {
   Swords,
   UserCog,
   Users,
+  Wallet,
   WifiOff,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -23,6 +24,7 @@ import { cn } from "./ui";
 
 const main = [
   { to: "/", label: "Painel", icon: LayoutGrid, end: true },
+  { to: "/caixa", label: "Caixa", icon: Wallet },
   { to: "/clientes", label: "Clientes", icon: Users },
   { to: "/historico", label: "Histórico", icon: History },
 ];

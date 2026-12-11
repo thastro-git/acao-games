@@ -10,6 +10,7 @@ import { AuthProvider, useAuth } from "./lib/session";
 import { AddonsPage, ConsoleTypesPage, GamesPage, ProductsPage, StationsPage } from "./pages/admin/pages";
 import { SettingsPage, UsersPage } from "./pages/admin/UsersSettings";
 import { BoardPage } from "./pages/Board";
+import { CashPage } from "./pages/Cash";
 import { CustomersPage } from "./pages/Customers";
 import { HistoryPage } from "./pages/History";
 import { LoginPage } from "./pages/Login";
@@ -31,6 +32,7 @@ function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<BoardPage />} />
+        <Route path="caixa" element={<CashPage />} />
         <Route path="clientes" element={<CustomersPage />} />
         <Route path="historico" element={<HistoryPage />} />
         <Route path="cadastros" element={<ManagerOnly><AdminIndex /></ManagerOnly>} />

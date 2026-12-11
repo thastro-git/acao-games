@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import { toast } from "sonner";
 import { get } from "./api";
-import type { Addon, Board, ConsoleType, Customer, Game, Product, Settings, Station } from "./types";
+import type { Addon, Board, CashDetail, ConsoleType, Customer, Game, Product, Settings, Station } from "./types";
 
 export const keys = {
   board: ["board"] as const,
@@ -28,6 +28,14 @@ export const useProducts = () =>
   useQuery({ queryKey: keys.catalog("products"), queryFn: () => get<Product[]>("/api/products") });
 export const useCustomers = () =>
   useQuery({ queryKey: keys.catalog("customers"), queryFn: () => get<Customer[]>("/api/customers") });
+/** Caixa aberto agora ({ register: null } quando fechado). */
+export const useCash = () =>
+  useQuery({
+    queryKey: ["cash"],
+    queryFn: () => get<CashDetail | { register: null }>("/api/cash/current"),
+    refetchInterval: 60_000,
+  });
+
 export const useSettings = () =>
   useQuery({ queryKey: keys.catalog("settings"), queryFn: () => get<Settings>("/api/settings") });
 
@@ -55,7 +63,8 @@ export function useRealtime() {
       qc.invalidateQueries();
     });
     socket.on("disconnect", () => setOnline(false));
-    socket.on("board:changed", () => qc.invalidateQueries({ queryKey: keys.board }));
+    // Qualquer mudança em outro aparelho: painel, caixa, clientes e histórico recarregam.
+    socket.on("board:changed", () => qc.invalidateQueries());
     socket.on("catalog:changed", () => qc.invalidateQueries({ queryKey: ["catalog"] }));
     return () => {
       socket.disconnect();

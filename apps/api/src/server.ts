@@ -8,6 +8,7 @@ import { env } from "./env";
 import { HttpError } from "./http";
 import { attachRealtime } from "./realtime";
 import { authRoutes } from "./routes/auth";
+import { cashRoutes } from "./routes/cash";
 import { catalogRoutes } from "./routes/catalog";
 import { sessionRoutes } from "./routes/sessions";
 import { seed } from "./seed";
@@ -37,6 +38,7 @@ app.get("/api/app/version", async () => {
 await app.register(authRoutes);
 await app.register(catalogRoutes);
 await app.register(sessionRoutes);
+await app.register(cashRoutes);
 
 // Em produção a API também serve o site (build do apps/web).
 const webDist = path.resolve(env.WEB_DIST);

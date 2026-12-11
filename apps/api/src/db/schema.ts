@@ -202,15 +202,114 @@ export const payments = pgTable(
   {
     id: uuid("id").primaryKey(),
     sessionId: uuid("session_id").references(() => sessions.id),
+    saleId: uuid("sale_id").references(() => sales.id),
     customerId: uuid("customer_id").references(() => customers.id),
+    /** Caixa em que o dinheiro entrou (null para "conta do cliente"). */
+    registerId: uuid("register_id").references(() => cashRegisters.id),
     method: text("method", { enum: ["cash", "pix", "debit", "credit", "account"] }).notNull(),
     amount: integer("amount").notNull(),
-    /** "prepay" = pago na abertura, "close" = no fechamento. */
-    stage: text("stage", { enum: ["prepay", "close"] }).notNull(),
+    /**
+     * prepay = antecipado na sessão · close = fechamento da sessão
+     * sale = venda balcão · account = cliente pagando a conta / deixando crédito
+     */
+    stage: text("stage", { enum: ["prepay", "close", "sale", "account"] }).notNull(),
     createdBy: uuid("created_by").references(() => users.id),
     createdAt: createdAt(),
   },
-  (t) => [index("payments_created_idx").on(t.createdAt)],
+  (t) => [
+    index("payments_created_idx").on(t.createdAt),
+    index("payments_register_idx").on(t.registerId),
+  ],
+);
+
+// ───────────────────────── Caixa ─────────────────────────
+
+/** Caixa da loja: um aberto por vez, compartilhado por todos os aparelhos. */
+export const cashRegisters = pgTable(
+  "cash_registers",
+  {
+    id: id(),
+    status: text("status", { enum: ["open", "closed"] }).notNull().default("open"),
+    openingAmount: money("opening_amount"),
+    openedBy: uuid("opened_by").references(() => users.id),
+    openedAt: timestamp("opened_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Preenchidos no fechamento. */
+    expectedCash: integer("expected_cash"),
+    countedCash: integer("counted_cash"),
+    difference: integer("difference"),
+    closedBy: uuid("closed_by").references(() => users.id),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    notes: text("notes"),
+  },
+  (t) => [uniqueIndex("cash_one_open").on(t.status).where(sql`status = 'open'`)],
+);
+
+/** Sangria (retirada) e suprimento (reforço de troco). */
+export const cashMovements = pgTable("cash_movements", {
+  id: uuid("id").primaryKey(),
+  registerId: uuid("register_id")
+    .notNull()
+    .references(() => cashRegisters.id),
+  type: text("type", { enum: ["withdrawal", "deposit"] }).notNull(),
+  amount: integer("amount").notNull(),
+  reason: text("reason"),
+  createdBy: uuid("created_by").references(() => users.id),
+  createdAt: createdAt(),
+});
+
+// ───────────────────────── Venda balcão ─────────────────────────
+
+export const sales = pgTable(
+  "sales",
+  {
+    id: uuid("id").primaryKey(),
+    customerId: uuid("customer_id").references(() => customers.id),
+    status: text("status", { enum: ["closed", "canceled"] }).notNull().default("closed"),
+    subtotal: money("subtotal"),
+    discount: money("discount"),
+    total: money("total"),
+    notes: text("notes"),
+    createdBy: uuid("created_by").references(() => users.id),
+    canceledBy: uuid("canceled_by").references(() => users.id),
+    canceledAt: timestamp("canceled_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("sales_created_idx").on(t.createdAt)],
+);
+
+export const saleItems = pgTable("sale_items", {
+  id: uuid("id").primaryKey(),
+  saleId: uuid("sale_id")
+    .notNull()
+    .references(() => sales.id),
+  productId: uuid("product_id").references(() => products.id),
+  name: text("name").notNull(),
+  unitPrice: integer("unit_price").notNull(),
+  unitCost: integer("unit_cost").notNull().default(0),
+  quantity: integer("quantity").notNull().default(1),
+});
+
+// ───────────────────────── Conta do cliente ─────────────────────────
+
+/** Extrato: toda mudança no saldo do cliente. Positivo = crédito, negativo = débito. */
+export const customerLedger = pgTable(
+  "customer_ledger",
+  {
+    id: id(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id),
+    amount: integer("amount").notNull(),
+    balanceAfter: integer("balance_after").notNull(),
+    type: text("type", { enum: ["session", "sale", "payment", "adjustment", "cancel"] }).notNull(),
+    description: text("description").notNull(),
+    sessionId: uuid("session_id").references(() => sessions.id),
+    saleId: uuid("sale_id").references(() => sales.id),
+    paymentId: uuid("payment_id"),
+    createdBy: uuid("created_by").references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ledger_customer_idx").on(t.customerId, t.createdAt)],
 );
 
 /** Quem fez o quê: descontos, tolerância, extra não cobrado, cancelamentos... */

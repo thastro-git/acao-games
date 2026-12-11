@@ -98,7 +98,7 @@ export interface Payment {
   id: string;
   method: PaymentMethod;
   amount: number;
-  stage: "prepay" | "close";
+  stage: "prepay" | "close" | "sale" | "account";
   createdAt: string;
 }
 
@@ -148,4 +148,73 @@ export interface Board {
   settings: Settings;
   serverTime: number;
   stations: BoardStation[];
+}
+
+export interface CashPayment extends Payment {
+  origin: string;
+  userName: string | null;
+  customerName: string | null;
+  sessionId: string | null;
+  saleId: string | null;
+}
+
+export interface CashMovement {
+  id: string;
+  type: "withdrawal" | "deposit";
+  amount: number;
+  reason: string | null;
+  userName: string | null;
+  createdAt: string;
+}
+
+export interface CashRegister {
+  id: string;
+  status: "open" | "closed";
+  openingAmount: number;
+  openedAt: string;
+  openedByName: string | null;
+  expectedCash: number | null;
+  countedCash: number | null;
+  difference: number | null;
+  closedAt: string | null;
+  closedByName: string | null;
+  notes: string | null;
+  received?: number;
+}
+
+export interface CashDetail {
+  register: CashRegister;
+  summary: {
+    byMethod: Partial<Record<PaymentMethod, number>>;
+    received: number;
+    withdrawals: number;
+    deposits: number;
+    expectedCash: number | null;
+  };
+  movements: CashMovement[];
+  payments: CashPayment[];
+}
+
+export interface Sale {
+  id: string;
+  customerId: string | null;
+  customerName: string | null;
+  status: "closed" | "canceled";
+  subtotal: number;
+  discount: number;
+  total: number;
+  userName: string | null;
+  createdAt: string;
+  items: { id: string; name: string; unitPrice: number; quantity: number }[];
+  payments: Payment[];
+}
+
+export interface LedgerEntry {
+  id: string;
+  amount: number;
+  balanceAfter: number;
+  type: "session" | "sale" | "payment" | "adjustment" | "cancel";
+  description: string;
+  userName: string | null;
+  createdAt: string;
 }

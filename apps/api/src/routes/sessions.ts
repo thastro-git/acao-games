@@ -19,16 +19,9 @@ import {
 } from "../db/schema";
 import { audit, authenticate, badRequest, conflict, HttpError, notFound, parse, zId, zMoney, zOptText } from "../http";
 import { broadcast } from "../realtime";
+import { recordPayments, zPayment, type PaymentInput } from "../finance";
 
 type Session = typeof sessions.$inferSelect;
-
-const zPayment = z.object({
-  id: zId,
-  method: z.enum(["cash", "pix", "debit", "credit", "account"]),
-  /** Negativo = devolução. */
-  amount: z.number().int().min(-100_000_00).max(100_000_00),
-});
-type PaymentInput = z.infer<typeof zPayment>;
 
 /** Até onde aceitamos horário vindo do aparelho (para o modo offline). */
 const MAX_CLOCK_SKEW_MS = 2 * 60_000;
@@ -108,36 +101,17 @@ async function sumPaid(tx: Tx, sessionId: string): Promise<number> {
   return row.total;
 }
 
-/** Grava pagamentos; "conta do cliente" mexe no saldo dele. */
-async function recordPayments(
-  tx: Tx,
-  session: Session,
-  list: PaymentInput[],
-  stage: "prepay" | "close",
-  userId: string,
-) {
-  for (const p of list) {
-    if (p.amount === 0) continue;
-    if (p.method === "account") {
-      if (!session.customerId) throw badRequest("Para lançar na conta, selecione um cliente cadastrado.");
-      await tx
-        .update(customers)
-        .set({ balance: sql`${customers.balance} - ${p.amount}`, updatedAt: new Date() })
-        .where(eq(customers.id, session.customerId));
-    }
-    await tx
-      .insert(payments)
-      .values({
-        id: p.id,
-        sessionId: session.id,
-        customerId: session.customerId,
-        method: p.method,
-        amount: p.amount,
-        stage,
-        createdBy: userId,
-      })
-      .onConflictDoNothing(); // mesmo id reenviado (sincronização offline) não duplica
-  }
+/** Pagamentos de uma sessão (descrição usada no extrato do cliente). */
+async function payForSession(tx: Tx, s: Session, list: PaymentInput[], stage: "prepay" | "close", userId: string) {
+  const [st] = await tx.select({ name: stations.name }).from(stations).where(eq(stations.id, s.stationId));
+  const day = s.startedAt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  await recordPayments(
+    tx,
+    { sessionId: s.id, customerId: s.customerId, description: `${st?.name ?? "TV"} em ${day}` },
+    list,
+    stage,
+    userId,
+  );
 }
 
 async function billFor(
@@ -329,7 +303,7 @@ export async function sessionRoutes(app: FastifyInstance) {
           );
         }
 
-        await recordPayments(tx, session, body.payments, "prepay", req.user.id);
+        await payForSession(tx, session, body.payments, "prepay", req.user.id);
       });
     } catch (err) {
       if (isUniqueViolation(err)) throw conflict("Esta TV já está em uso.");
@@ -450,7 +424,7 @@ export async function sessionRoutes(app: FastifyInstance) {
         .set({ plannedMinutes: (s.plannedMinutes ?? 0) + body.minutes, updatedAt: new Date() })
         .where(eq(sessions.id, id))
         .returning();
-      await recordPayments(tx, updated, body.payments, "prepay", req.user.id);
+      await payForSession(tx, updated, body.payments, "prepay", req.user.id);
       await audit(req.user.id, "session.extend", "session", id, { minutes: body.minutes }, tx);
     });
     broadcast("board:changed");
@@ -463,7 +437,7 @@ export async function sessionRoutes(app: FastifyInstance) {
     const body = parse(z.object({ payments: z.array(zPayment).min(1) }), req.body);
     await db.transaction(async (tx) => {
       const s = await getActiveSession(tx, id);
-      await recordPayments(tx, s, body.payments, "prepay", req.user.id);
+      await payForSession(tx, s, body.payments, "prepay", req.user.id);
     });
     broadcast("board:changed");
     return { ok: true };
@@ -545,8 +519,12 @@ export async function sessionRoutes(app: FastifyInstance) {
 
     const bill = await db.transaction(async (tx) => {
       const s = await getActiveSession(tx, id);
-      const endedAt = clientTime(body.endedAt, "Horário de saída");
-      if (endedAt < s.startedAt) throw badRequest("Horário de saída antes do início.");
+      let endedAt = clientTime(body.endedAt, "Horário de saída");
+      if (endedAt < s.startedAt) {
+        // Diferença pequena entre o relógio do aparelho e o do servidor: considera saída = entrada.
+        if (+s.startedAt - +endedAt > MAX_CLOCK_SKEW_MS) throw badRequest("Horário de saída antes do início.");
+        endedAt = s.startedAt;
+      }
 
       const bill = await billFor(tx, s, { ...body, endedAt });
       const paying = body.payments.reduce((sum, p) => sum + p.amount, 0);
@@ -556,7 +534,7 @@ export async function sessionRoutes(app: FastifyInstance) {
           `Os pagamentos (${(paying / 100).toFixed(2)}) não fecham com o valor devido (${(bill.due / 100).toFixed(2)}).`,
         );
       }
-      await recordPayments(tx, s, body.payments, "close", req.user.id);
+      await payForSession(tx, s, body.payments, "close", req.user.id);
 
       // Congela o valor de cada adicional.
       const addonRows = await tx.select().from(sessionAddons).where(eq(sessionAddons.sessionId, id));

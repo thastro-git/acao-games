@@ -1,10 +1,12 @@
 import { computeBill, elapsedMinutes, formatClock, formatMinutes, sessionState, type StationState } from "@acao/core";
-import { Baby, Gamepad2, Play, Users } from "lucide-react";
+import { Baby, Gamepad2, Lock, Play, ShoppingCart, Users } from "lucide-react";
 import { useState } from "react";
-import { cn, Money, Spinner } from "../components/ui";
-import { useBoard, useNow } from "../lib/queries";
+import { Link } from "react-router";
+import { Button, cn, Money, Spinner } from "../components/ui";
+import { useBoard, useCash, useNow } from "../lib/queries";
 import type { BoardStation } from "../lib/types";
 import { OpenSessionModal } from "./OpenSessionModal";
+import { SaleModal } from "./SaleModal";
 import { SessionPanel } from "./SessionPanel";
 
 const stateStyle: Record<StationState, string> = {
@@ -26,6 +28,8 @@ export function BoardPage() {
   const now = useNow(board?.serverTime);
   const [opening, setOpening] = useState<string | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
+  const [selling, setSelling] = useState(false);
+  const { data: cash } = useCash();
 
   if (isLoading || !board) return <Spinner />;
 
@@ -43,14 +47,28 @@ export function BoardPage() {
             {busy} de {board.stations.length} TVs em uso
           </p>
         </div>
-        <div className="flex flex-wrap gap-3 text-xs text-muted">
-          {(Object.keys(stateLabel) as StationState[]).map((k) => (
-            <span key={k} className="flex items-center gap-1.5">
-              <span className={cn("size-3 rounded-full border-2", stateStyle[k].split(" ")[0])} />
-              {stateLabel[k]}
-            </span>
-          ))}
-        </div>
+        <Button variant="secondary" onClick={() => setSelling(true)}>
+          <ShoppingCart className="size-4" /> Venda balcão
+        </Button>
+      </div>
+      {cash && !cash.register && (
+        <Link
+          to="/caixa"
+          className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-amber-200 hover:bg-amber-500/15"
+        >
+          <span className="flex items-center gap-2">
+            <Lock className="size-4" /> Caixa fechado: só dá para receber pagamentos depois de abrir.
+          </span>
+          <span className="font-semibold">Abrir caixa →</span>
+        </Link>
+      )}
+      <div className="mb-4 flex flex-wrap gap-3 text-xs text-muted">
+        {(Object.keys(stateLabel) as StationState[]).map((k) => (
+          <span key={k} className="flex items-center gap-1.5">
+            <span className={cn("size-3 rounded-full border-2", stateStyle[k].split(" ")[0])} />
+            {stateLabel[k]}
+          </span>
+        ))}
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 2xl:grid-cols-6">
@@ -66,6 +84,7 @@ export function BoardPage() {
       </div>
 
       <OpenSessionModal station={openingStation} onClose={() => setOpening(null)} />
+      {selling && <SaleModal onClose={() => setSelling(false)} />}
       {viewingStation?.session && <SessionPanel station={viewingStation} board={board} now={now} onClose={() => setViewing(null)} />}
     </div>
   );
