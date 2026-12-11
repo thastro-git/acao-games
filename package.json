@@ -1,0 +1,25 @@
+{
+  "name": "acao-games",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @acao/api & npm run dev -w @acao/web",
+    "dev:api": "npm run dev -w @acao/api",
+    "dev:web": "npm run dev -w @acao/web",
+    "build": "npm run build -w @acao/web && npm run build -w @acao/api",
+    "start": "npm run start -w @acao/api",
+    "test": "npm run test -w @acao/core",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
