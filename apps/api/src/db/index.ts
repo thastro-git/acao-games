@@ -16,7 +16,7 @@ const migrationsFolder = path.resolve(env.MIGRATIONS_DIR);
  */
 async function connect(): Promise<DB> {
   if (env.DATABASE_URL) {
-    const client = postgres(env.DATABASE_URL, { max: 10 });
+    const client = postgres(env.DATABASE_URL, { max: 10, onnotice: () => {} });
     const db = drizzlePg(client, { schema });
     await migratePg(db, { migrationsFolder });
     return db;
