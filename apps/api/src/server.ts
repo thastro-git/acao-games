@@ -41,7 +41,7 @@ let releaseCache: { at: number; value: AppRelease } | null = null;
 
 async function latestRelease(): Promise<AppRelease> {
   if (releaseCache && Date.now() - releaseCache.at < 5 * 60_000) return releaseCache.value;
-  let value: AppRelease = releaseCache?.value ?? null;
+  let value: AppRelease = null;
   try {
     const res = await fetch(`https://api.github.com/repos/${APP_REPO}/releases/latest`, {
       headers: { accept: "application/vnd.github+json", "user-agent": "acao-games-server" },
@@ -54,9 +54,24 @@ async function latestRelease(): Promise<AppRelease> {
       value = apk && code ? { versionCode: code, versionName: r.name || r.tag_name, url: apk.browser_download_url, notes: r.body } : null;
     }
   } catch {
-    /* GitHub fora do ar: usa o último valor conhecido */
+    /* tenta o caminho alternativo abaixo */
   }
-  releaseCache = { at: Date.now(), value };
+  // Sem a API (limite de consultas do GitHub por IP): descobre a última versão pelo redirecionamento da página.
+  if (!value) {
+    try {
+      const res = await fetch(`https://github.com/${APP_REPO}/releases/latest`, { redirect: "manual", signal: AbortSignal.timeout(5000) });
+      const tag = /\/tag\/([^/?#]+)/.exec(res.headers.get("location") ?? "")?.[1];
+      const code = Number(/(\d+)$/.exec(tag ?? "")?.[1]);
+      if (tag && code) {
+        value = { versionCode: code, versionName: `App 1.0.${code}`, url: `https://github.com/${APP_REPO}/releases/download/${tag}/acao-games.apk` };
+      }
+    } catch {
+      /* GitHub fora do ar */
+    }
+  }
+  value ??= releaseCache?.value ?? null;
+  // Resultado vazio é guardado só por 1 minuto, para não ficar "sem versão" à toa.
+  releaseCache = { at: value ? Date.now() : Date.now() - 4 * 60_000, value };
   return value;
 }
 
