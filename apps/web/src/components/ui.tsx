@@ -199,11 +199,11 @@ export function Modal({
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 pt-[env(safe-area-inset-top)] backdrop-blur-sm sm:items-center sm:p-4 sm:pt-[calc(1rem+env(safe-area-inset-top))]" onMouseDown={onClose}>
       <div
         onMouseDown={(e) => e.stopPropagation()}
         className={cn(
-          "flex max-h-[95dvh] w-full flex-col rounded-t-2xl border border-line bg-panel shadow-2xl sm:rounded-2xl",
+          "flex max-h-[calc(95dvh-env(safe-area-inset-top))] w-full flex-col overflow-hidden rounded-t-2xl pb-[env(safe-area-inset-bottom)] sm:pb-0 border border-line bg-panel shadow-2xl sm:rounded-2xl",
           size === "md" && "sm:max-w-lg",
           size === "lg" && "sm:max-w-2xl",
           size === "xl" && "sm:max-w-4xl",

@@ -18,6 +18,8 @@ body,
 }
 
 body {
+  /* No app Android a tela vai até as bordas: reserva o espaço da barra de status e dos botões do sistema. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   background: var(--color-bg);
   color: #e6e9f2;
   -webkit-tap-highlight-color: transparent;

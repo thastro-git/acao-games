@@ -7,6 +7,8 @@ const config: CapacitorConfig = {
   android: { allowMixedContent: false },
   plugins: {
     LocalNotifications: { iconColor: "#7c3aed" },
+    // Tela até as bordas com ícones claros na barra de status (o app é escuro).
+    SystemBars: { insetsHandling: "css", style: "DARK", initialViewportFitValueHint: "cover" },
   },
 };
 

@@ -80,7 +80,7 @@ createRoot(document.getElementById("root")!).render(
       <BrowserRouter>
         <AuthProvider>
           <App />
-          <Toaster theme="dark" position="top-center" richColors closeButton />
+          <Toaster theme="dark" position="top-center" richColors closeButton offset={{ top: "calc(env(safe-area-inset-top) + 16px)" }} mobileOffset={{ top: "calc(env(safe-area-inset-top) + 16px)" }} />
         </AuthProvider>
       </BrowserRouter>
     </PersistQueryClientProvider>

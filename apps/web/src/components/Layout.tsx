@@ -151,11 +151,11 @@ export function Layout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <UpdateBanner />
         <SyncStatus online={online} />
-        <main className="flex-1 overflow-y-auto p-4 pb-24 sm:p-6 lg:pb-6">
+        <main className="flex-1 overflow-y-auto p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           <Outlet />
         </main>
         {/* Navegação inferior no celular */}
-        <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-panel/95 backdrop-blur lg:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-panel/95 px-[env(safe-area-inset-left)] pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
           {[...main, ...(isManager ? [{ to: "/cadastros", label: "Gestão", icon: Settings }] : [])].map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
